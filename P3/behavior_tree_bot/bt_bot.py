@@ -26,19 +26,42 @@ def setup_behavior_tree():
     # Top-down construction of behavior tree
     root = Selector(name='High Level Ordering of Strategies')
 
-    offensive_plan = Sequence(name='Offensive Strategy')
-    largest_fleet_check = Check(have_largest_fleet)
-    attack = Action(attack_weakest_enemy_planet)
-    offensive_plan.child_nodes = [largest_fleet_check, attack]
+    # Defensive strategy: reinforce threatened planets
+    defense_seq = Sequence(name='Defense Strategy')
+    threat_check = Check(weak_planet_under_threat)
+    reinforce = Action(reinforce_weak_planets)
+    defense_seq.child_nodes = [threat_check, reinforce]
 
-    spread_sequence = Sequence(name='Spread Strategy')
-    neutral_planet_check = Check(if_neutral_planet_available)
+    # Expansion strategy: early game spread
+    spread_seq = Sequence(name='Spread Strategy')
+    neutral_check = Check(if_neutral_planet_available)
     spread_action = Action(spread_to_weakest_neutral_planet)
-    spread_sequence.child_nodes = [neutral_planet_check, spread_action]
+    spread_seq.child_nodes = [neutral_check, spread_action]
 
-    root.child_nodes = [offensive_plan, spread_sequence, attack.copy()]
+    #beginning
+    spread = Sequence(name='spread')
+    check_neutral = Check(if_neutral_planet_available)
+    action_spread = Action(spread_to_weakest_neutral_planet)
+    check_fleet = Check(have_largest_fleet)
+    attack = Action(attack_weakest_enemy_planet)
+    spread.child_nodes = [check_neutral, action_spread, check_fleet, attack]
+
+    # Offensive strategy: attack enemy if we have largest fleet
+    offensive_seq = Sequence(name='Offensive Strategy')
+    fleet_check = Check(have_largest_fleet)
+    attack_action = Action(attack_weakest_enemy_planet)
+    offensive_seq.child_nodes = [fleet_check, attack_action]#, check_threat, reinforcements]
+
+    # Top-level: defense > expansion > attack
+    #normal
+    root.child_nodes = [defense_seq, spread_seq, offensive_seq]
 
     logging.info('\n' + root.tree_to_string())
+
+    #print text file
+    # with open('output_file.txt', 'w') as f:
+    #     print(root.tree_to_string(), file = f)
+
     return root
 
 # You don't need to change this function
